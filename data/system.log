@@ -1,0 +1,6 @@
+[2026-11-25 09:00:01] INFO: FastAPI 后端网关服务启动成功，监听端口 8000
+[2026-11-25 09:12:18] INFO: 定时健康检查通过，当前在线连接数 42
+[2026-11-25 09:35:40] WARN: 数据库连接池使用率达到 85%，响应延迟上升
+[2026-11-25 09:36:05] ERROR: MySQL connection failed - Error 1045 (28000): Access denied for user 'app_prod'@'10.0.1.15'
+[2026-11-25 09:41:22] ERROR: Redis 写入异常 - OOM command not allowed when used memory > 'maxmemory'
+[2026-11-25 09:45:10] INFO: Nginx 反向代理心跳过载恢复正常

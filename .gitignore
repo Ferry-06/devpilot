@@ -1,0 +1,6 @@
+# Secrets & Local Runtime
+.env
+.venv/
+__pycache__/
+*.pyc
+data/business.db

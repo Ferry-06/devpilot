@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevPilot · SRE 智能排障工作台</title>
+  <style>
+    :root {
+      --bg-canvas: #F3F1EC;
+      --bg-surface: #FAF9F5;
+      --bg-subtle: #EAE7DF;
+      --ink-primary: #2B2D2C;
+      --ink-secondary: #686B68;
+      --accent-sage: #5E7D6A;
+      --accent-sage-hover: #4C6857;
+      --warn-bg: #FDF7F2;
+      --warn-border: #D99B72;
+      --warn-ink: #8C4A22;
+      --danger-btn: #B85D43;
+      --line-hair: #DFDCD3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      line-height: 1.6;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--line-hair);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-sage);
+    }
+
+    .status-tag {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+
+    main {
+      flex: 1;
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .preset-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hair);
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-sage);
+      color: var(--ink-primary);
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      background: var(--accent-sage);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 14px 14px 4px 14px;
+      max-width: 78%;
+      font-size: 14.5px;
+    }
+
+    .msg-agent {
+      align-self: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hair);
+      border-radius: 14px;
+      padding: 16px 20px;
+      width: 100%;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    .trace-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .trace-item {
+      font-size: 13px;
+      background: var(--bg-canvas);
+      border-left: 3px solid var(--accent-sage);
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      color: var(--ink-secondary);
+    }
+
+    .trace-item.sensitive {
+      border-left-color: var(--warn-border);
+    }
+
+    .trace-title {
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .trace-output {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12px;
+      background: var(--bg-subtle);
+      padding: 6px 8px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      max-height: 130px;
+      overflow-y: auto;
+      margin-top: 4px;
+    }
+
+    .hitl-card {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 10px 0;
+    }
+
+    .hitl-header {
+      font-weight: 600;
+      color: var(--warn-ink);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .hitl-sql {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12.5px;
+      background: #FFFFFF;
+      border: 1px solid #EAD5C5;
+      padding: 8px 10px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
+
+    .hitl-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-approve, .btn-reject {
+      border: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-approve {
+      background: var(--accent-sage);
+      color: #FFFFFF;
+    }
+
+    .btn-approve:hover { background: var(--accent-sage-hover); }
+
+    .btn-reject {
+      background: transparent;
+      border: 1px solid var(--danger-btn);
+      color: var(--danger-btn);
+    }
+
+    .btn-approve:disabled, .btn-reject:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .final-report {
+      font-size: 14.5px;
+      color: var(--ink-primary);
+      white-space: pre-wrap;
+      border-top: 1px dashed var(--line-hair);
+      padding-top: 12px;
+    }
+
+    footer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--line-hair);
+      padding: 14px 20px;
+    }
+
+    .input-wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg-canvas);
+      border: 1px solid var(--line-hair);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      color: var(--ink-primary);
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent-sage);
+    }
+
+    .btn-send {
+      background: var(--accent-sage);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 0 22px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-send:hover { background: var(--accent-sage-hover); }
+    .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>DevPilot · SRE 智能排障工作台</span>
+    </div>
+    <div class="status-tag" id="toolStatus">正在连接双 MCP + Hybrid RAG...</div>
+  </header>
+
+  <main id="chatStream">
+    <div class="presets">
+      <button class="preset-btn" onclick="fillPrompt('排查最近数据库报错的原因，查询业务库里的配置状态和受影响订单，并帮我把 mysql_prod 的 password_sync_status 修复为 SYNCED。')">
+        示例 1：完整排障 + 数据库修复（触发人工审批）
+      </button>
+      <button class="preset-btn" onclick="fillPrompt('帮我查一下最近系统日志里的所有 ERROR，并给出运维手册处理建议。')">
+        示例 2：纯只读诊断（日志 + 手册联合检索）
+      </button>
+      <button class="preset-btn" onclick="fillPrompt('查询 service_configs 和 orders 表的当前全部数据。')">
+        示例 3：核查业务库当前状态
+      </button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="input-wrap">
+      <input type="text" id="promptInput" placeholder="输入排障或数据修复指令，按回车发送..." onkeydown="if(event.key==='Enter') sendTask()" />
+      <button class="btn-send" id="sendBtn" onclick="sendTask()">执行诊断</button>
+    </div>
+  </footer>
+
+  <script>
+    const chatStream = document.getElementById("chatStream");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    // 启动时检查挂载的工具列表
+    fetch("/api/health")
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById("toolStatus").textContent = `已挂载 ${data.tools.length} 项工具 · LangGraph HITL 就绪`;
+      })
+      .catch(() => {
+        document.getElementById("toolStatus").textContent = "后端服务未连接";
+      });
+
+    function fillPrompt(text) {
+      promptInput.value = text;
+      promptInput.focus();
+    }
+
+    function genThreadId() {
+      return "web_" + Math.random().toString(36).substring(2, 10);
+    }
+
+    async function consumeSSE(response, traceBox, agentCard, threadId) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop();
+
+        for (const part of parts) {
+          if (!part.startsWith("data: ")) continue;
+          const evt = JSON.parse(part.slice(6));
+
+          if (evt.type === "tool_plan") {
+            const item = document.createElement("div");
+            item.className = "trace-item" + (evt.is_sensitive ? " sensitive" : "");
+            item.innerHTML = `<div class="trace-title">第 ${evt.step} 轮推理 → 调用工具：${evt.tool}</div><div>参数：<code>${JSON.stringify(evt.args)}</code></div>`;
+            traceBox.appendChild(item);
+          } else if (evt.type === "tool_result") {
+            const lastItem = traceBox.lastElementChild;
+            if (lastItem) {
+              const out = document.createElement("div");
+              out.className = "trace-output";
+              out.textContent = evt.output;
+              lastItem.appendChild(out);
+            }
+          } else if (evt.type === "agent_think") {
+            const item = document.createElement("div");
+            item.className = "trace-item";
+            item.innerHTML = `<div class="trace-title">第 ${evt.step} 轮推理 → ${evt.text}</div>`;
+            traceBox.appendChild(item);
+          } else if (evt.type === "interrupt") {
+            renderApprovalCard(agentCard, traceBox, threadId, evt.calls);
+          } else if (evt.type === "final") {
+            const rep = document.createElement("div");
+            rep.className = "final-report";
+            rep.textContent = evt.content;
+            agentCard.appendChild(rep);
+          }
+          chatStream.scrollTop = chatStream.scrollHeight;
+        }
+      }
+    }
+
+    function renderApprovalCard(agentCard, traceBox, threadId, calls) {
+      const card = document.createElement("div");
+      card.className = "hitl-card";
+      const detailText = calls.map(c => `工具: ${c.name}\nSQL: ${c.args.sql || ""}\n依据: ${c.args.reason || ""}`).join("\n---\n");
+
+      card.innerHTML = `
+        <div class="hitl-header">🛑 人工审批拦截（Thread: ${threadId}）— 模型请求执行数据库写入</div>
+        <div class="hitl-sql">${detailText}</div>
+        <div class="hitl-actions">
+          <button class="btn-approve">批准执行写入</button>
+          <button class="btn-reject">拒绝变更</button>
+        </div>
+      `;
+
+      const btnYes = card.querySelector(".btn-approve");
+      const btnNo = card.querySelector(".btn-reject");
+
+      const handleDecision = async (approved) => {
+        btnYes.disabled = true;
+        btnNo.disabled = true;
+        const note = document.createElement("div");
+        note.className = "trace-item sensitive";
+        note.innerHTML = `<div class="trace-title">${approved ? "✅ 管理员已批准，恢复执行数据库写入..." : "🚫 管理员已拒绝该写入请求，正在生成诊断结论..."}</div>`;
+        traceBox.appendChild(note);
+
+        const resp = await fetch("/api/chat/approve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ thread_id: threadId, approved })
+        });
+        await consumeSSE(resp, traceBox, agentCard, threadId);
+        sendBtn.disabled = false;
+      };
+
+      btnYes.onclick = () => handleDecision(true);
+      btnNo.onclick = () => handleDecision(false);
+      agentCard.appendChild(card);
+    }
+
+    async function sendTask() {
+      const text = promptInput.value.trim();
+      if (!text || sendBtn.disabled) return;
+
+      promptInput.value = "";
+      sendBtn.disabled = true;
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "msg-user";
+      userDiv.textContent = text;
+      chatStream.appendChild(userDiv);
+
+      const agentCard = document.createElement("div");
+      agentCard.className = "msg-agent";
+      const traceBox = document.createElement("div");
+      traceBox.className = "trace-box";
+      agentCard.appendChild(traceBox);
+      chatStream.appendChild(agentCard);
+
+      const threadId = genThreadId();
+      try {
+        const resp = await fetch("/api/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, thread_id: threadId })
+        });
+        await consumeSSE(resp, traceBox, agentCard, threadId);
+      } catch (err) {
+        const errDiv = document.createElement("div");
+        errDiv.className = "final-report";
+        errDiv.textContent = "请求异常: " + err.message;
+        agentCard.appendChild(errDiv);
+      } finally {
+        // 若当前没有挂起的审批卡片，则恢复发送按钮
+        if (!agentCard.querySelector(".btn-approve:not(:disabled)")) {
+          sendBtn.disabled = false;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
