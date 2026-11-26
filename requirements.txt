@@ -1,0 +1,10 @@
+openai>=1.50.0
+python-dotenv>=1.0.1
+rank-bm25>=0.2.2
+mcp>=1.2.0,<2.0.0
+langgraph>=0.2.50
+langchain-openai>=0.2.10
+langchain-core>=0.3.20
+pydantic>=2.9.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
